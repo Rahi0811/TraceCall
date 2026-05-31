@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TraceCall // Public Network Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-packages/lucide/index.css">
+
+    <style>
+        /* CSS STYLE GUIDE IMPLEMENTATION */
+        :root {
+            --neon-cyan: #00F5FF;
+            --electric-purple: #7B2FFF;
+            --bg-near-black: #0A0A14;
+            --card-bg-glass: rgba(18, 18, 42, 0.65);
+            --border-glow: rgba(0, 245, 255, 0.2);
+            --font-display: 'Orbitron', sans-serif;
+            --font-body: 'DM Sans', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-near-black);
+            color: #FFFFFF;
+            font-family: var(--font-body);
+            overflow-x: hidden;
+            background-image: 
+                linear-gradient(rgba(0, 245, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 245, 255, 0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Figma Mobile Frame Simulation: 393px x 852px (iPhone 15 Pro Structure) */
+        .phone-frame {
+            width: 393px;
+            height: 852px;
+            background: #0D0D1F;
+            border: 4px solid #1C1C3A;
+            border-radius: 40px;
+            position: relative;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            padding: 24px;
+            flex-direction: column;
+            overflow-y: auto;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* Reusable UI Components */
+        .glass-card {
+            background: var(--card-bg-glass);
+            border: 1px solid rgba(0, 245, 255, 0.15);
+            border-radius: 16px;
+            padding: 16px;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            margin-bottom: 16px;
+        }
+
+        .cta-btn {
+            background: linear-gradient(135deg, var(--neon-cyan), var(--electric-purple));
+            color: #000;
+            font-family: var(--font-display);
+            font-weight: 700;
+            border: none;
+            border-radius: 12px;
+            padding: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            width: 100%;
+            margin-top: auto;
+        }
+
+        .cta-btn:hover {
+            box-shadow: 0 0 15px var(--neon-cyan);
+            transform: translateY(-1px);
+        }
+
+        .heading-cyber {
+            font-family: var(--font-display);
+            color: #FFF;
+            text-shadow: 0 0 8px rgba(0, 245, 255, 0.4);
+        }
+
+        /* 1. Splash Screen */
+        #screen-splash {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+        .logo-wrap {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        .logo-icon {
+            font-size: 64px;
+            color: var(--neon-cyan);
+            filter: drop-shadow(0 0 10px var(--neon-cyan));
+        }
+
+        /* 2. Home Screen */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        .search-container {
+            display: flex;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            transition: border 0.3s;
+        }
+        .search-container:focus-within {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 10px rgba(0, 245, 255, 0.3);
+        }
+        .country-select {
+            background: transparent;
+            color: #fff;
+            border: none;
+            padding: 0 12px;
+            font-family: var(--font-body);
+            outline: none;
+        }
+        .phone-input {
+            background: transparent;
+            border: none;
+            color: #fff;
+            padding: 14px;
+            flex-grow: 1;
+            font-size: 16px;
+            outline: none;
+        }
+        .recent-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+
+        /* 3. Loading Screen */
+        #screen-loading {
+            justify-content: center;
+            align-items: center;
+        }
+        .radar-pulse {
+            width: 120px;
+            height: 120px;
+            border: 2px solid var(--neon-cyan);
+            border-radius: 50%;
+            position: relative;
+            animation: pulse 1.8s infinite linear;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+        .radar-pulse::after {
+            content: '';
+            width: 100%;
+            height: 100%;
+            border: 1px solid var(--electric-purple);
+            border-radius: 50%;
+            position: absolute;
+            animation: pulse 1.8s infinite linear;
+            animation-delay: 0.6s;
+        }
+        @keyframes pulse {
+            0% { transform: scale(0.6); opacity: 1; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+        .progress-bar-container {
+            width: 80%;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 20px;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            width: 30%;
+            background: var(--neon-cyan);
+            box-shadow: 0 0 8px var(--neon-cyan);
+            animation: moveProgress 2s infinite ease-in-out;
+        }
+        @keyframes moveProgress {
+            0% { transform: translateX(-100%); width: 30%; }
+            50% { width: 60%; }
+            100% { transform: translateX(400%); width: 20%; }
+        }
+
+        /* 4. Results Screen Grid Layout */
+        .results-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .info-card {
+            background: rgba(18, 18, 42, 0.8);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 12px;
+        }
+        .info-label {
+            font-size: 11px;
+            color: #8A8A9E;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .info-value {
+            font-size: 14px;
+            font-weight: 700;
+            color: #FFF;
+        }
+        .map-placeholder {
+            height: 130px;
+            background: #14142B linear-gradient(45deg, #1A1A3A 25%, transparent 25%), linear-gradient(-45deg, #1A1A3A 25%, transparent 25%);
+            background-size: 20px 20px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px dashed rgba(0, 245, 255, 0.3);
+            color: #8A8A9E;
+            font-size: 12px;
+            margin: 12px 0;
+        }
+        .disclaimer {
+            font-size: 11px;
+            color: #6C6C80;
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        /* Global Sticky Navigation Bottom Bar */
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 65px;
+            background: #090916;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 100;
+        }
+        .nav-item {
+            color: #6C6C80;
+            font-size: 11px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .nav-item.active {
+            color: var(--neon-cyan);
+            text-shadow: 0 0 5px var(--neon-cyan);
+        }
+        .nav-icon {
+            font-size: 20px;
+            margin-bottom: 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="phone-frame">
+
+        <div id="screen-splash" class="screen active">
+            <div class="logo-wrap">
+                <div class="logo-icon">📡🔍</div>
+            </div>
+            <h1 class="heading-cyber" style="font-size: 32px; margin-bottom: 8px;">TraceCall</h1>
+            <p style="color: #8A8A9E; font-size: 14px; margin-bottom: 40px;">Track any number. No installs needed.</p>
+            <button class="cta-btn" onclick="navigateTo('screen-home')">Get Started</button>
+        </div>
+
+        <div id="screen-home" class="screen">
+            <div class="top-bar">
+                <div class="heading-cyber" style="font-size: 18px;">⚡ TraceCall</div>
+                <div style="font-size: 20px; cursor: pointer;">☰</div>
+            </div>
+            <h2 class="heading-cyber" style="font-size: 22px; margin-bottom: 20px; font-weight:500;">Enter a Phone Number to Trace</h2>
+            
+            <div class="search-container">
+                <select class="country-select" id="country-prefix">
+                    <option value="+91">🇮🇳 +91</option>
+                    <option value="+1">🇺🇸 +1</option>
+                    <option value="+44">🇬🇧 +44</option>
+                </select>
+                <input type="tel" id="target-phone" class="phone-input" placeholder="98765 43210" autocomplete="off">
+            </div>
+
+            <button class="cta-btn" style="margin-top: 0; margin-bottom: 30px;" onclick="initiateTrace()">Track Now</button>
+
+            <h3 class="heading-cyber" style="font-size: 14px; margin-bottom: 12px; color: #8A8A9E;">Recent Searches</h3>
+            <div id="recent-searches-list">
+                <div class="recent-card" onclick="quickSearch('+919845012345')">
+                    <span>🇮🇳 +91 9845******</span>
+                    <span style="color:var(--neon-cyan); font-size:12px;">Jio &rarr;</span>
+                </div>
+                <div class="recent-card" onclick="quickSearch('+14155552671')">
+                    <span>🇺🇸 +1 4155******</span>
+                    <span style="color:var(--neon-cyan); font-size:12px;">Verizon &rarr;</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-loading" class="screen">
+            <div class="radar-pulse">🌐</div>
+            <h3 class="heading-cyber" id="loading-status" style="font-size: 16px; min-height: 24px; text-align: center;">Fetching carrier data...</h3>
+            <p id="loading-target-display" style="color: var(--neon-cyan); margin-top: 8px; font-family: var(--font-display); font-size: 14px;"></p>
+            <div class="progress-bar-container">
+                <div class="progress-bar-fill"></div>
+            </div>
+            <button class="cta-btn" style="background: transparent; color: #FF3B30; border: 1px solid rgba(255,60,50,0.3); margin-top: 50px;" onclick="navigateTo('screen-home')">Cancel Scanning</button>
+        </div>
+
+        <div id="screen-result" class="screen">
+            <div class="top-bar">
+                <div onclick="navigateTo('screen-home')" style="cursor: pointer; color: var(--neon-cyan);">&larr; Back</div>
+                <div class="heading-cyber" style="font-size: 14px;">Telemetry Report</div>
+            </div>
+
+            <div class="glass-card" style="text-align: center; padding: 20px 0;">
+                <h2 id="res-target-number" class="heading-cyber" style="font-size: 22px; margin-bottom: 6px;">+91 9876543210</h2>
+                <span id="res-badge-operator" style="background: rgba(0, 245, 255, 0.1); border: 1px solid var(--neon-cyan); color: var(--neon-cyan); padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: bold;">ACTIVE NETWORK NODE</span>
+            </div>
+
+            <div class="results-grid">
+                <div class="info-card">
+                    <div class="info-label">📡 Carrier / Operator</div>
+                    <div class="info-value" id="val-carrier">Loading...</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">🌍 Country</div>
+                    <div class="info-value" id="val-country">Loading...</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">🗺️ State / Region</div>
+                    <div class="info-value" id="val-region">Loading...</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">📶 Network Type</div>
+                    <div class="info-value" id="val-network">Loading...</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">🏙️ Telecom Circle</div>
+                    <div class="info-value" id="val-circle">Loading...</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">🔢 Number Type</div>
+                    <div class="info-value" id="val-type">Loading...</div>
+                </div>
+            </div>
+
+            <div class="map-placeholder">
+                <div style="text-align: center;">
+                    <div style="font-size:24px; margin-bottom:4px;">🗺️</div>
+                    <div id="val-map-text">Region Level Map View</div>
+                </div>
+            </div>
+
+            <div class="glass-card" style="padding: 10px; margin-bottom: 20px;">
+                <p class="disclaimer">⚠️ <strong>Disclaimer:</strong> Based on public telecom registration databases only. No real-time GPS coordinates are generated or accessed.</p>
+            </div>
+
+            <button class="cta-btn" onclick="navigateTo('screen-home')">Track Another Number</button>
+        </div>
+
+        <div id="screen-history" class="screen">
+            <h2 class="heading-cyber" style="font-size: 20px; margin-bottom: 20px;">Tracking Logs</h2>
+            <div id="history-container">
+                </div>
+        </div>
+
+        <div id="screen-settings" class="screen">
+            <h2 class="heading-cyber" style="font-size: 20px; margin-bottom: 25px;">Engine Config</h2>
+            <div class="glass-card" style="display: flex; justify-content: space-between; align-items: center;">
+                <span>Matrix UI Theme</span>
+                <span style="color: var(--neon-cyan); font-weight: bold;">DARK MODE</span>
+            </div>
+            <div class="glass-card" style="cursor: pointer; color: #FF3B30;" onclick="clearHistoryLogs()">
+                <span>⚠️ Clear Local Cache Logs</span>
+            </div>
+            <div class="glass-card" style="font-size: 13px; color: #8A8A9E; line-height: 1.5;">
+                <strong>About TraceCall:</strong> This application executes non-intrusive lookup routines using signaling system registries, MCC (Mobile Country Codes), and MNC data maps.
+            </div>
+        </div>
+
+        <nav class="bottom-nav" id="app-global-nav" style="display: none;">
+            <div class="nav-item active" onclick="handleNav(this, 'screen-home')"><span class="nav-icon">⌂</span>Home</div>
+            <div class="nav-item" onclick="handleNav(this, 'screen-history')"><span class="nav-icon">🕒</span>History</div>
+            <div class="nav-item" onclick="handleNav(this, 'screen-settings')"><span class="nav-item-icon">⚙️</span>Settings</div>
+        </nav>
+
+    </div>
+
+    <script>
+        let searchHistory = [];
+
+        function navigateTo(screenId) {
+            // Hide all active viewframes
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            // Display targeted frame
+            document.getElementById(screenId).classList.add('active');
+            
+            // Show bottom nav layout globally unless on splash/loading screens
+            const globalNav = document.getElementById('app-global-nav');
+            if(screenId === 'screen-splash' || screenId === 'screen-loading') {
+                globalNav.style.display = 'none';
+            } else {
+                globalNav.style.display = 'flex';
+            }
+        }
+
+        function handleNav(element, screenId) {
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            element.classList.add('active');
+            navigateTo(screenId);
+        }
+
+        function quickSearch(val) {
+            document.getElementById('target-phone').value = val.replace(/^\+\d{1,3}/, '');
+            initiateTrace();
+        }
+
+        function initiateTrace() {
+            const countryCode = document.getElementById('country-prefix').value;
+            const phoneNumber = document.getElementById('target-phone').value.trim();
+            
+            if(!phoneNumber) {
+                alert("Please declare a telemetry query target.");
+                return;
+            }
+
+            const completeTargetURI = countryCode + phoneNumber;
+            document.getElementById('loading-target-display').innerText = completeTargetURI;
+            navigateTo('screen-loading');
+
+            // Cycle status texts to match UI requirements
+            const statusTexts = [
+                "Fetching carrier data...",
+                "Analyzing network region...",
+                "Mapping telecom zone..."
+            ];
+            let currentStatusIdx = 0;
+            
+            const statusInterval = setInterval(() => {
+                currentStatusIdx = (currentStatusIdx + 1) % statusTexts.length;
+                const statusEl = document.getElementById('loading-status');
+                if (statusEl) statusEl.innerText = statusTexts[currentStatusIdx];
+            }, 700);
+
+            // Execute asynchronous HTTP payload transfer to backend API
+            fetch(`/api/trace?number=${encodeURIComponent(completeTargetURI)}`)
+                .then(res => res.json())
+                .then(response => {
+                    clearInterval(statusInterval);
+                    if(response.success) {
+                        populateResultUI(response.data);
+                        saveToHistory(response.data);
+                    } else {
+                        alert(response.error || "Trace execution routine failure.");
+                        navigateTo('screen-home');
+                    }
+                })
+                .catch(err => {
+                    clearInterval(statusInterval);
+                    console.error(err);
+                    alert("Failure connecting to the Python core engine service.");
+                    navigateTo('screen-home');
+                });
+        }
+
+        function populateResultUI(data) {
+            document.getElementById('res-target-number').innerText = data.number;
+            document.getElementById('val-carrier').innerText = data.carrier;
+            document.getElementById('val-country').innerText = data.country_name;
+            document.getElementById('val-region').innerText = data.location;
+            document.getElementById('val-network').innerText = data.network_type;
+            document.getElementById('val-circle').innerText = data.telecom_circle;
+            document.getElementById('val-type').innerText = data.line_type;
+            document.getElementById('val-map-text').innerText = `${data.location} Shaded Boundary`;
+            
+            navigateTo('screen-result');
+        }
+
+        function saveToHistory(data) {
+            const entry = {
+                number: data.number,
+                carrier: data.carrier,
+                location: data.location,
+                timestamp: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+            };
+            searchHistory.unshift(entry);
+            renderHistoryView();
+        }
+
+        function renderHistoryView() {
+            const container = document.getElementById('history-container');
+            if(searchHistory.length === 0) {
+                container.innerHTML = `<div style="text-align:center; color:#6C6C80; padding-top:40px;">No searches run in current runtime.</div>`;
+                return;
+            }
+            container.innerHTML = searchHistory.map(item => `
+                <div class="glass-card" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <div>
+                        <div style="font-family:var(--font-display); font-size:14px; color:var(--neon-cyan);">${item.number.substring(0,6)}******</div>
+                        <div style="font-size:12px; color:#8A8A9E;">${item.carrier} • ${item.location}</div>
+                    </div>
+                    <div style="font-size:11px; color:#6C6C80;">${item.timestamp}</div>
+                </div>
+            `).join('');
+        }
+
+        function clearHistoryLogs() {
+            searchHistory = [];
+            renderHistoryView();
+            alert("Local storage runtime logs cleared.");
+        }
+    </script>
+</body>
+</html>
